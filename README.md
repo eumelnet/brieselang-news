@@ -7,14 +7,16 @@ Pilot: **https://brieselang-news.e.mcsps.de** · Kubernetes namespace `brieselan
 ## Implemented
 
 - Django website, search/category filters, individual source links, RSS `/feed.xml`.
-- Four real source adapters: municipal news, events, closures and Café Naschkatze's opening listing.
-- Hourly collection, robots.txt checks, source health at `/quellen/`, database advisory lock.
+- 13 sources: municipal news, events, closures, police and fire bulletins, Café Naschkatze, Landkreis Havelland and six RSS feeds.
+- Scheduled collection, robots.txt checks, source health at `/quellen/`, database advisory lock.
 - Per-item change detection, immutable extracted text revisions, idempotent imports.
 - Private tip form with CSRF, honeypot and session-based throttling; Django editorial UI at `/redaktion/`.
 - PostgreSQL with persistent storage and daily validated dumps (14 days retention).
 - Tests and container build in GitHub Actions; images tagged with full Git commit SHA.
 
-The pilot publishes **headlines and source links**, preserving extracted source text internally for comparison. It does not generate facts or republish full articles. Dates without a year remain as stated by the source. Initial imports retain original publication dates. Discovery/search API, LLM summaries, PDF/OCR and a curated birthday calendar are not yet configured. The four-source pilot is a working baseline for evaluating collection quality before expanding coverage.
+The pilot publishes **headlines and source links**, preserving extracted source text internally for comparison. Dates without a year remain as stated by the source. Initial imports retain original publication dates.
+
+`collect_news` checks all enabled sources. The collector CronJob runs `collect_news --due` every 15 minutes (traffic and police/fire every run, sports every six hours, others hourly). Regional RSS and county teasers require a local place name; Unser Havelland requires it in the headline. The local club feed is included in full. Zero local results are normal. Only approved HTTPS hosts are fetched, including redirects. Article links must stay on the source host. The blocklist in `news/collect.py` also applies to embedded RSS references.
 
 ## Development
 
@@ -79,7 +81,7 @@ kubectl -n brieselang-news logs deployment/web --since=30m
 kubectl -n brieselang-news create job --from=cronjob/database-backup backup-manual
 ```
 
-Source health is public at `/quellen/`; HTTP readiness at `/healthz` verifies the database. Collector errors fail the Job and remain visible per source. A missing source item does not imply cancellation or reopening. A closure's source publication date plus same-day ordinal is its pilot identity; reordering same-day entries can need editorial correction. Cross-source semantic merging is deferred.
+Source health is public at `/quellen/`; HTTP readiness at `/healthz` verifies the database. Collector errors fail the Job and remain visible per source. A missing source item does not imply cancellation or reopening. Closures and municipal bulletins use publication date plus same-day ordinal; reordering can require editorial correction. Identical headlines with the same publication date are skipped across sources; different wording is not merged.
 
 Backups are custom-format `pg_dump` files on the `backups` PVC. Restore into an empty database with `pg_restore -U news -d news <file>`. Verify restore separately before replacing data. Local-path database and backup volumes share the node failure domain; copy dumps to your existing off-node backup system for disaster recovery. No HA is implied by this single-node pilot.
 

@@ -3,7 +3,7 @@ kind: CronJob
 metadata:
   name: collector
 spec:
-  schedule: '17 * * * *'
+  schedule: '2,17,32,47 * * * *'
   timeZone: Europe/Berlin
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
@@ -24,7 +24,7 @@ spec:
           containers:
             - name: collector
               image: ghcr.io/eumelnet/brieselang-news:main
-              command: [python, manage.py, collect_news]
+              command: [python, manage.py, collect_news, --due]
               envFrom:
                 - configMapRef:
                     name: news-config

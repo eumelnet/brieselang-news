@@ -21,7 +21,7 @@ class Business(models.Model):
 class Source(models.Model):
     name = models.CharField(max_length=200)
     url = models.URLField(unique=True, max_length=1000)
-    parser = models.CharField(max_length=40, choices=[(x, x) for x in ["municipal", "events", "closures", "opening"]])
+    parser = models.CharField(max_length=40, choices=[(x, x) for x in ["municipal", "events", "closures", "opening", "rss", "county", "bulletins"]])
     category = models.CharField(max_length=40)
     enabled = models.BooleanField(default=True)
     last_attempt = models.DateTimeField(null=True, blank=True)
@@ -29,12 +29,20 @@ class Source(models.Model):
     last_error = models.TextField(blank=True)
     item_count = models.PositiveIntegerField(default=0)
 
+    @property
+    def interval_minutes(self):
+        if self.category == "sport":
+            return 360
+        if self.category in ("blaulicht", "verkehr"):
+            return 15
+        return 60
+
     def __str__(self):
         return self.name
 
 
 class Story(models.Model):
-    CATEGORIES = [("dorfleben", "Dorfleben"), ("verkehr", "Verkehr"), ("veranstaltungen", "Veranstaltungen"), ("neueroeffnungen", "Neueröffnungen")]
+    CATEGORIES = [("dorfleben", "Dorfleben"), ("verkehr", "Verkehr"), ("veranstaltungen", "Veranstaltungen"), ("neueroeffnungen", "Neueröffnungen"), ("blaulicht", "Blaulicht"), ("sport", "Sport"), ("landkreis", "Landkreis")]
     source = models.ForeignKey(Source, on_delete=models.PROTECT)
     external_id = models.CharField(max_length=200)
     title = models.CharField(max_length=500)

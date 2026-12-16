@@ -6,6 +6,9 @@ from news.collect import collect
 class Command(BaseCommand):
     help = "Bekannte lokale Quellen abrufen und versionieren"
 
+    def add_arguments(self, parser):
+        parser.add_argument("--due", action="store_true", help="Nur fällige Quellen abrufen")
+
     def handle(self, *args, **options):
         locked = False
         if connection.vendor == "postgresql":
@@ -16,7 +19,7 @@ class Command(BaseCommand):
                 self.stdout.write("Ein Sammler läuft bereits.")
                 return
         try:
-            failures = collect()
+            failures = collect(due_only=options["due"])
             if failures:
                 raise CommandError(f"{failures} Quellen konnten nicht aktualisiert werden")
         finally:

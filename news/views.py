@@ -5,7 +5,8 @@ from django import forms
 from django.conf import settings
 from django.contrib.syndication.views import Feed
 from django.db import connection
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Coalesce, TruncDate
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -44,8 +45,15 @@ def businesses(request):
     })
 
 
+def published_stories():
+    # Undated events should not displace all dated news on PostgreSQL (NULLS FIRST).
+    return Story.objects.filter(published=True).select_related("source").order_by(
+        Coalesce(F("source_date"), TruncDate("updated_at")).desc(), "-updated_at"
+    )
+
+
 def index(request):
-    stories = Story.objects.filter(published=True)
+    stories = published_stories()
     category = request.GET.get("kategorie", "")
     query = request.GET.get("q", "")[:100]
     if category:
@@ -61,7 +69,11 @@ def detail(request, pk):
 
 
 def sources(request):
-    return render(request, "news/sources.html", {"sources": Source.objects.all(), "stale_before": timezone.now() - timedelta(hours=3)})
+    sources = Source.objects.order_by("name")
+    now = timezone.now()
+    for source in sources:
+        source.stale = source.last_success and now - source.last_success > timedelta(minutes=3 * source.interval_minutes)
+    return render(request, "news/sources.html", {"sources": sources})
 
 
 class TipForm(forms.ModelForm):
@@ -100,7 +112,7 @@ class NewsFeed(Feed):
     description = "Lokale Meldungen mit Quellen aus Brieselang, Bredow und Zeestow"
 
     def items(self):
-        return Story.objects.filter(published=True)[:40]
+        return published_stories()[:40]
 
     def item_title(self, item):
         return item.title
