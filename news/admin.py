@@ -1,8 +1,21 @@
 from django.contrib import admin
-from .models import Source, Story, Revision, Tip
+from .models import Business, Source, Story, Revision, Tip
 
 admin.site.site_header = "Brieselang News · Redaktion"
 admin.site.site_title = "Brieselang News"
+
+
+@admin.register(Business)
+class BusinessAdmin(admin.ModelAdmin):
+    list_display = ["name", "category", "address", "published", "last_seen"]
+    list_filter = ["published", "category"]
+    search_fields = ["name", "address", "category"]
+    readonly_fields = ["osm_id", "last_seen"]
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.osm_id:
+            return [*self.readonly_fields, "name", "category", "address"]
+        return self.readonly_fields
 
 
 @admin.register(Source)

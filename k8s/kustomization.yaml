@@ -6,6 +6,7 @@ resources:
   - database.yaml
   - application.yaml
   - collector.yaml
+  - businesses.yaml
   - backup.yaml
 images:
   - name: ghcr.io/eumelnet/brieselang-news

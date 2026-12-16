@@ -2,6 +2,22 @@ from django.db import models
 from django.urls import reverse
 
 
+class Business(models.Model):
+    category = models.CharField("Branche", max_length=100)
+    name = models.CharField("Name", max_length=300)
+    address = models.CharField("Adresse", max_length=300, blank=True)
+    osm_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    published = models.BooleanField("Sichtbar", default=True)
+
+    class Meta:
+        verbose_name = "Gewerbeeintrag"
+        verbose_name_plural = "Gewerbeeinträge"
+
+    def __str__(self):
+        return self.name
+
+
 class Source(models.Model):
     name = models.CharField(max_length=200)
     url = models.URLField(unique=True, max_length=1000)

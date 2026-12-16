@@ -1,0 +1,35 @@
+{% extends 'news/base.html' %}
+{% block title %}Gewerbe A–Z · Brieselang News{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">BRIESELANG · BREDOW · ZEESTOW</div>
+  <h1>Gewerbe <span>A–Z</span></h1>
+  <p>Von A wie Arzt bis Z wie Zahnarzt: Betriebe und Praxen vor Ort.</p>
+</section>
+<form class="search" role="search">
+  <input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Branche, Name oder Straße" aria-label="Branche, Name oder Straße">
+  <button>Suchen</button>
+</form>
+<nav class="filters" aria-label="Anfangsbuchstabe der Branche">
+  <a href="{% querystring buchstabe=None %}" {% if not letter %}class="active" aria-current="page"{% endif %}>Alle</a>
+  {% for char in alphabet %}
+    {% if char in available or char == letter %}
+      <a href="{% querystring buchstabe=char %}" {% if char == letter %}class="active" aria-current="page"{% endif %}>{{ char }}</a>
+    {% else %}<span class="stats">{{ char }}</span>{% endif %}
+  {% endfor %}
+</nav>
+<p>{{ entries|length }} Treffer {% if query or letter %}· <a href="{% url 'businesses' %}">Filter zurücksetzen</a>{% endif %}</p>
+<p class="stats">Redaktionelle Auswahl{% if updated %} und © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende (ODbL)</a> · OSM-Abgleich: {{ updated|date:'d.m.Y' }}{% endif %} · <a href="/hinweis/">Eintrag ergänzen oder korrigieren</a></p>
+{% regroup entries by category as groups %}
+{% for group in groups %}
+  <section>
+    <h2>{{ group.grouper }}</h2>
+    {% for item in group.list %}
+      <p><strong>{{ item.name }}</strong>{% if item.address %} · {{ item.address }}{% endif %}
+        · <a href="https://www.google.com/maps/search/?api=1&amp;query={{ item.name|urlencode }}%20{{ item.address|urlencode }}%2014656%20Brieselang">Google Maps ↗</a>
+        {% if item.osm_id %}· <a href="https://www.openstreetmap.org/{{ item.osm_id }}">OSM ↗</a>{% endif %}
+      </p>
+    {% endfor %}
+  </section>
+{% empty %}<p>Kein passender Eintrag. Versuche einen anderen Suchbegriff.</p>{% endfor %}
+{% endblock %}

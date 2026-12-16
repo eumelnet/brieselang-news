@@ -29,6 +29,18 @@ DEBUG=true .venv/bin/python manage.py runserver
 
 SQLite is used only for local development. Production selects PostgreSQL via `DB_HOST`.
 
+## Gewerbe A–Z (`/gewerbe/`)
+
+`migrate` installs an editorial starter list based on Google Maps research (December 2026). Edit these entries under `/redaktion/` → Gewerbeeinträge. Maps links open a search; the scheduled job uses OpenStreetMap, not Google Places. This is a directory, not a complete trade register.
+
+Run `.venv/bin/python manage.py collect_businesses` after migration. In Kubernetes, after deploying the new image and migrations, start the first sync or refresh on demand:
+
+```sh
+kubectl -n brieselang-news create job --from=cronjob/businesses businesses-$(date +%s)
+```
+
+The CronJob runs Mondays at 04:43 Europe/Berlin. It queries named places within the municipal boundary via Overpass, maps tags to German categories in `news/management/commands/collect_businesses.py` and replaces missing OSM records. Failed, empty or sharply reduced (>20% loss) imports retain the previous data. OSM records are keyed by object ID. Hide duplicates via **Sichtbar**; deleting them allows reimport. For local corrections, hide the imported record and add an editorial entry. Check editorial listings separately for closures and address changes.
+
 ## Container build
 
 Push to `main` runs tests and publishes `ghcr.io/eumelnet/brieselang-news:<full-sha>` and `:main`. No local Docker is needed. The GHCR package must be publicly pullable or an imagePullSecret must be configured. Builds do not have cluster credentials.

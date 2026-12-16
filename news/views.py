@@ -1,4 +1,6 @@
 from datetime import timedelta
+from string import ascii_uppercase
+from unicodedata import normalize
 from django import forms
 from django.conf import settings
 from django.contrib.syndication.views import Feed
@@ -8,7 +10,38 @@ from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
-from .models import Source, Story, Tip
+from .models import Business, Source, Story, Tip
+
+
+def search_key(text):
+    text = text.casefold().replace("frisör", "friseur").replace("ärzte", "arzt")
+    return "".join(c for c in normalize("NFKD", text) if c not in "\u0308\u0301\u0300")
+
+
+def businesses(request):
+    query = request.GET.get("q", "")[:100].strip()
+    terms = search_key(query).split()
+    letter = request.GET.get("buchstabe", "").upper()
+    if len(letter) != 1 or letter not in ascii_uppercase:
+        letter = ""
+    entries = []
+    available = set()
+    updated = None
+    for item in Business.objects.filter(published=True):
+        if item.last_seen and (not updated or item.last_seen > updated):
+            updated = item.last_seen
+        text = search_key(f"{item.category} {item.name} {item.address}")
+        if not all(term in text for term in terms):
+            continue
+        initial = search_key(item.category)[:1].upper()
+        available.add(initial)
+        if not letter or initial == letter:
+            entries.append(item)
+    entries.sort(key=lambda item: (search_key(item.category), item.category, search_key(item.name)))
+    return render(request, "news/businesses.html", {
+        "entries": entries, "alphabet": ascii_uppercase, "available": available,
+        "letter": letter, "query": query, "updated": updated,
+    })
 
 
 def index(request):
