@@ -10,4 +10,4 @@ resources:
   - backup.yaml
 images:
   - name: ghcr.io/eumelnet/brieselang-news
-    newTag: c493349ed925d183106bdb5522907adaddffae74
+    newTag: 59528672aad3b6d140f5d65525f23ae0df6cf71d
